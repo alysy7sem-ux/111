@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Збери мишок — склади ЛА ЛО ЛУ ЛИ ЛІ ЛЕ</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: linear-gradient(#dff6ff, #fff7d6);
+  font-family: Arial, sans-serif;
+  user-select: none;
+}
+
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* DECOR */
+.cloud {
+  position: absolute;
+  background: rgba(255,255,255,0.85);
+  border-radius: 50px;
+  width: 140px;
+  height: 45px;
+  animation: floatCloud 18s linear infinite;
+  z-index: 0;
+}
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  background: rgba(255,255,255,0.9);
+  border-radius: 50%;
+}
+.cloud::before {
+  width: 55px;
+  height: 55px;
+  left: 25px;
+  top: -25px;
+}
+.cloud::after {
+  width: 75px;
+  height: 75px;
+  right: 18px;
+  top: -38px;
+}
+
+@keyframes floatCloud {
+  from { transform: translateX(-180px); }
+  to { transform: translateX(calc(100vw + 180px)); }
+}
+
+#ground {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 85px;
+  background: linear-gradient(#8bd36b, #5cb85c);
+  border-top: 5px solid #46a546;
+  z-index: 1;
+}
+
+/* PLAYER */
+#player {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  left: 50%;
+  top: 78%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  transition: 0.04s linear;
+  cursor: grab;
+}
+
+#player:active {
+  cursor: grabbing;
+}
+
+#player img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* PANEL */
+#topPanel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.infoBox {
+  background: rgba(255,255,255,0.92);
+  padding: 10px 16px;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  font-size: 22px;
+  font-weight: bold;
+  color: #4a2c12;
+}
+
+#lives {
+  color: #d60000;
+}
+
+/* NEST */
+#nestWrap {
+  position: absolute;
+  right: 25px;
+  bottom: 70px;
+  width: 230px;
+  min-height: 170px;
+  z-index: 8;
+  text-align: center;
+}
+
+#nest {
+  position: relative;
+  width: 220px;
+  height: 145px;
+  margin: 0 auto;
+  background-image: url('https://i.ibb.co/twtDC7vt/1.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+}
+
+#nestMice {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 38px;
+  min-height: 75px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap-reverse;
+  gap: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.nestMouse {
+  width: 39px;
+  height: 39px;
+  background-image: url('https://i.ibb.co/6JNQWJqY/image.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  animation: popIn 0.35s ease-out;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0); opacity: 0; }
+  80% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+#nestLabel {
+  display: inline-block;
+  background: rgba(255,255,255,0.92);
+  padding: 6px 12px;
+  border-radius: 14px;
+  font-weight: bold;
+  color: #6b3b14;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+}
+
+/* FALLING MICE */
+.item {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  background-image: url('https://i.ibb.co/6JNQWJqY/image.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  z-index: 6;
+}
+
+.syllableBubble {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%);
+  background: #fff;
+  border: 3px solid #ffb347;
+  color: #4a2c12;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 22px;
+  font-weight: bold;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+}
+
+.floatingSyllable {
+  position: absolute;
+  font-size: 42px;
+  font-weight: 900;
+  color: #ff7a00;
+  text-shadow: 2px 2px 0 #fff, 3px 3px 8px rgba(0,0,0,0.18);
+  z-index: 40;
+  animation: syllableFly 1s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes syllableFly {
+  0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(-50%, -130%) scale(1.5); opacity: 0; }
+}
+
+/* END SCREEN */
+#endScreen {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255,255,255,0.97);
+  padding: 28px;
+  border-radius: 24px;
+  text-align: center;
+  z-index: 100;
+  display: none;
+  min-width: 310px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+}
+
+#endText {
+  margin: 0 0 10px;
+  color: #3f7b24;
+  font-size: 34px;
+}
+
+#endSubText {
+  font-size: 22px;
+  color: #5c3b18;
+  margin-bottom: 18px;
+}
+
+#endScreen button,
+#startScreen button {
+  padding: 14px 24px;
+  font-size: 20px;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  background: #ffb347;
+  color: #4a2c12;
+  font-weight: bold;
+  box-shadow: 0 4px 0 #d98918;
+}
+
+#endScreen button:hover,
+#startScreen button:hover {
+  transform: translateY(1px);
+  box-shadow: 0 3px 0 #d98918;
+}
+
+#startScreen {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.72);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#startCard {
+  background: white;
+  border-radius: 26px;
+  padding: 28px;
+  max-width: 450px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.22);
+}
+
+#startCard h1 {
+  margin-top: 0;
+  color: #6b3b14;
+}
+
+#startCard p {
+  font-size: 20px;
+  color: #4a2c12;
+}
+
+/* CONFETTI */
+.confetti {
+  position: absolute;
+  z-index: 999;
+  pointer-events: none;
+  animation: confettiFall 1.3s ease-out forwards;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(0) scale(0.7) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(180px) scale(1.4) rotate(180deg); opacity: 0; }
+}
+
+@media (max-width: 700px) {
+  #nestWrap {
+    right: 5px;
+    bottom: 55px;
+    transform: scale(0.8);
+    transform-origin: bottom right;
+  }
+  .infoBox {
+    font-size: 18px;
+    padding: 8px 10px;
+  }
+  #player {
+    width: 75px;
+    height: 75px;
+  }
+  .item {
+    width: 64px;
+    height: 64px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+  <div class="cloud" style="top: 70px; animation-delay: -4s;"></div>
+  <div class="cloud" style="top: 155px; animation-delay: -12s; transform: scale(0.75);"></div>
+
+  <div id="topPanel">
+    <div class="infoBox" id="lives"></div>
+    <div class="infoBox" id="score">Мишки: 0 / 10</div>
+  </div>
+
+  <div id="player">
+    <img src="https://i.ibb.co/twZFDZQd/image.gif" alt="Гравець">
+  </div>
+
+  <div id="nestWrap">
+    <div id="nestLabel">Гніздо мишок</div>
+    <div id="nest">
+      <div id="nestMice"></div>
+    </div>
+  </div>
+
+  <div id="ground"></div>
+
+  <div id="startScreen">
+    <div id="startCard">
+      <h1>🐭 Збери мишок!</h1>
+      <p>Рухай героєм і лови мишок зі складами:<br><b>ЛА ЛО ЛУ ЛИ ЛІ ЛЕ</b></p>
+      <p>Потрібно зібрати <b>10 мишок</b>, щоб вони з’явилися в гнізді.</p>
+      <button onclick="startGame()">Почати гру</button>
+    </div>
+  </div>
+
+  <div id="endScreen">
+    <h2 id="endText"></h2>
+    <div id="endSubText"></div>
+    <button onclick="restartGame()">Грати ще раз</button>
+  </div>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const livesDisplay = document.getElementById("lives");
+const scoreDisplay = document.getElementById("score");
+const nestMice = document.getElementById("nestMice");
+const endScreen = document.getElementById("endScreen");
+const endText = document.getElementById("endText");
+const endSubText = document.getElementById("endSubText");
+const startScreen = document.getElementById("startScreen");
+
+const mouseImg = "https://i.ibb.co/6JNQWJqY/image.png";
+const syllables = ["ЛА", "ЛО", "ЛУ", "ЛИ", "ЛІ", "ЛЕ", "ЛА", "ЛО", "ЛУ", "ЛИ", "ЛІ", "ЛЕ"];
+
+let lives = 3;
+let collected = 0;
+let target = 10;
+let spawnInterval;
+let fallIntervals = [];
+let gameActive = false;
+let syllableIndex = 0;
+
+let x = window.innerWidth / 2;
+let y = window.innerHeight * 0.78;
+
+updateUI();
+movePlayer(x, y);
+
+/* MOVE PLAYER */
+game.addEventListener("mousemove", (e) => {
+  if (!gameActive) return;
+  movePlayer(e.clientX, e.clientY);
+});
+
+game.addEventListener("touchmove", (e) => {
+  if (!gameActive) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  movePlayer(t.clientX, t.clientY);
+}, { passive: false });
+
+function movePlayer(mx, my) {
+  x = Math.max(45, Math.min(window.innerWidth - 45, mx));
+  y = Math.max(70, Math.min(window.innerHeight - 65, my));
+  player.style.left = x + "px";
+  player.style.top = y + "px";
+}
+
+/* UI */
+function updateUI() {
+  livesDisplay.innerHTML = "❤️".repeat(lives);
+  scoreDisplay.innerText = `Мишки: ${collected} / ${target}`;
+}
+
+/* START */
+function startGame() {
+  gameActive = true;
+  startScreen.style.display = "none";
+  startSpawning();
+}
+
+/* FALLING MOUSE */
+function spawnMouse() {
+  if (!gameActive) return;
+
+  const item = document.createElement("div");
+  item.className = "item";
+  item.style.backgroundImage = `url('${mouseImg}')`;
+
+  const syllable = syllables[syllableIndex % syllables.length];
+  syllableIndex++;
+
+  const bubble = document.createElement("div");
+  bubble.className = "syllableBubble";
+  bubble.innerText = syllable;
+  item.appendChild(bubble);
+
+  const left = Math.random() * (window.innerWidth - 90) + 20;
+  item.style.left = left + "px";
+  item.style.top = "-80px";
+
+  game.appendChild(item);
+
+  let speed = 3.5 + Math.random() * 2.2;
+  const fall = setInterval(() => {
+    if (!gameActive) {
+      clearInterval(fall);
+      return;
+    }
+
+    const top = parseFloat(item.style.top || -80);
+    item.style.top = (top + speed) + "px";
+
+    const r1 = item.getBoundingClientRect();
+    const r2 = player.getBoundingClientRect();
+
+    const caught =
+      r1.bottom > r2.top + 10 &&
+      r1.top < r2.bottom &&
+      r1.left < r2.right - 10 &&
+      r1.right > r2.left + 10;
+
+    if (caught) {
+      clearInterval(fall);
+      item.remove();
+      collectMouse(syllable, r1.left + r1.width / 2, r1.top + r1.height / 2);
+      return;
+    }
+
+    if (top > window.innerHeight + 80) {
+      clearInterval(fall);
+      item.remove();
+      lives--;
+      updateUI();
+      if (lives <= 0) loseGame();
+    }
+  }, 25);
+
+  fallIntervals.push(fall);
+}
+
+function collectMouse(syllable, px, py) {
+  collected++;
+  updateUI();
+
+  showFloatingSyllable(syllable, px, py);
+  addMouseToNest();
+
+  if (collected >= target) {
+    winGame();
+  }
+}
+
+function showFloatingSyllable(text, px, py) {
+  const el = document.createElement("div");
+  el.className = "floatingSyllable";
+  el.innerText = text;
+  el.style.left = px + "px";
+  el.style.top = py + "px";
+  game.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function addMouseToNest() {
+  const m = document.createElement("div");
+  m.className = "nestMouse";
+  nestMice.appendChild(m);
+}
+
+/* END */
+function winGame() {
+  gameActive = false;
+  stopAllMovement();
+  endScreen.style.display = "block";
+  endText.innerText = "🎉 Молодець!";
+  endSubText.innerText = "Усі 10 мишок уже в гнізді!";
+  startConfetti();
+}
+
+function loseGame() {
+  gameActive = false;
+  stopAllMovement();
+  endScreen.style.display = "block";
+  endText.innerText = "Спробуй ще раз!";
+  endSubText.innerText = "Мишки втекли. Наступного разу вийде краще!";
+}
+
+function stopAllMovement() {
+  clearInterval(spawnInterval);
+  fallIntervals.forEach(i => clearInterval(i));
+  fallIntervals = [];
+  document.querySelectorAll(".item").forEach(el => el.remove());
+}
+
+function startSpawning() {
+  clearInterval(spawnInterval);
+  spawnInterval = setInterval(spawnMouse, 950);
+}
+
+function startConfetti() {
+  const emojis = ["🎊", "🎉", "✨", "🐭", "⭐"];
+  let count = 0;
+
+  const interval = setInterval(() => {
+    const f = document.createElement("div");
+    f.className = "confetti";
+    f.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+    f.style.left = (Math.random() * window.innerWidth) + "px";
+    f.style.top = (Math.random() * window.innerHeight * 0.45) + "px";
+    f.style.fontSize = (26 + Math.random() * 30) + "px";
+    game.appendChild(f);
+    setTimeout(() => f.remove(), 1400);
+
+    count++;
+    if (count > 60) clearInterval(interval);
+  }, 35);
+}
+
+/* RESTART */
+function restartGame() {
+  stopAllMovement();
+
+  lives = 3;
+  collected = 0;
+  syllableIndex = 0;
+  gameActive = true;
+
+  nestMice.innerHTML = "";
+  updateUI();
+
+  endScreen.style.display = "none";
+
+  x = window.innerWidth / 2;
+  y = window.innerHeight * 0.78;
+  movePlayer(x, y);
+
+  startSpawning();
+}
+
+window.addEventListener("resize", () => {
+  movePlayer(x, y);
+});
+</script>
+</body>
+</html>
